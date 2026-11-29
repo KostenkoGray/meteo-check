@@ -111,6 +111,32 @@ object WeatherFormatter {
         }
     }
 
+    fun windReportLabel(reading: WeatherReading): String {
+        val direction = directionName(reading.windDirectionDeg)
+        val speed = integer(reading.windSpeedMs)
+        val gust = integer(reading.windGustMs)
+        return "$direction $speed м/с з поривами до $gust м/с"
+    }
+
+    fun weatherReport(reading: WeatherReading, hasMarineData: Boolean): String {
+        val timestamp = parseDateTime(reading.time)
+            ?.format(DateTimeFormatter.ofPattern("HH:mm dd.MM.yyyy"))
+            ?: reading.time
+
+        return buildString {
+            appendLine("Стан погодних умов на $timestamp")
+            appendLine()
+            appendLine("Температура повітря: " + (reading.temperatureC?.let { integer(it) + " °C" } ?: "—"))
+            if (hasMarineData) {
+                appendLine("Стан води: " + (douglasScale(reading.waveHeightMeters)?.let { "$it бали" } ?: "—"))
+            }
+            appendLine("Вітер: " + windReportLabel(reading))
+            appendLine("Тиск: " + (pressureMmHg(reading.pressureHpa)?.let { integer(it) + " мм рт. ст." } ?: "—"))
+            appendLine("Видимість: " + (visibilityCables(reading.visibilityMeters)?.let { "$it каб." } ?: "—"))
+            append("Хмарність: " + (cloudOctas(reading.cloudCoverPercent)?.let { "$it балів" } ?: "—"))
+        }
+    }
+
     fun number(value: Double?, decimals: Int = 1): String {
         if (value == null || !value.isFinite()) return "—"
         return String.format(Locale("uk", "UA"), "%.${decimals}f", value)
