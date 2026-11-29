@@ -71,6 +71,51 @@ class WeatherFormatterTest {
         assertEquals(1.2, snapshot.current.currentSpeedKnots!!, 0.001)
     }
 
+    @Test fun prefersCurrentMarineValuesOverHourlyFallback() {
+        val weatherJson = """
+            {
+              "latitude": 46.0,
+              "longitude": 31.0,
+              "timezone": "Europe/Kyiv",
+              "current": {"time": "2026-11-29T12:00", "temperature_2m": 12.0},
+              "hourly": {
+                "time": ["2026-11-29T12:00"],
+                "temperature_2m": [12.0],
+                "visibility": [5556.0]
+              }
+            }
+        """.trimIndent()
+        val marineJson = """
+            {
+              "latitude": 46.0,
+              "longitude": 31.01,
+              "timezone": "Europe/Kyiv",
+              "current": {
+                "time": "2026-11-29T12:00",
+                "wave_height": 0.9,
+                "ocean_current_velocity": 2.4
+              },
+              "hourly": {
+                "time": ["2026-11-29T12:00"],
+                "wave_height": [0.4],
+                "ocean_current_velocity": [0.8]
+              }
+            }
+        """.trimIndent()
+
+        val snapshot = OpenMeteoRepository().parse(
+            weatherJson = weatherJson,
+            marineJson = marineJson,
+            latitude = 46.0,
+            longitude = 31.0,
+            fetchedAtMillis = 1L
+        )
+
+        assertTrue(snapshot.hasMarineData)
+        assertEquals(0.9, snapshot.current.waveHeightMeters!!, 0.001)
+        assertEquals(2.4, snapshot.current.currentSpeedKnots!!, 0.001)
+    }
+
     @Test fun mapsDouglasScale() {
         assertEquals(0, WeatherFormatter.douglasScale(0.0))
         assertEquals(3, WeatherFormatter.douglasScale(1.0))
