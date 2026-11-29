@@ -12,11 +12,14 @@ Android application «Капітошка» (Meteo Check) for coordinate-based we
 - Saved coordinate points with names, rename and delete.
 - Copy current conditions as a plain text report.
 - Last successful response cached locally.
+- Separate Danube tab with four Ukrainian gauge stations: Reni, Izmail, Kiliia and Vylkove.
+- Observed water level and water temperature when published by the station source; reading timestamps and freshness status.
+- Current velocity and wave conditions are shown as unavailable when no station measurement is published; discharge is not used as a substitute for current velocity.
 
 ## Data provider
-Weather and marine data are provided by [Open-Meteo](https://open-meteo.com/). The free API is intended for non-commercial use and requires attribution under CC BY 4.0. Review current terms before redistribution or commercial use.
+Weather and marine data are provided by [Open-Meteo](https://open-meteo.com/). The free API is intended for non-commercial use and requires attribution under CC BY 4.0. Review current terms before redistribution or commercial use. Danube station readings are provided by [DanubeAlert](https://danubealert.arcm.ro/en/) and must be displayed with source attribution.
 
-Marine current and wave forecasts are model data, not navigational observations. Near-coast model resolution and automatic land/sea selection can be uncertain. Do not use this application as the sole source for navigation or safety-critical decisions.
+Marine current and wave forecasts are model data, not navigational observations. Near-coast model resolution and automatic land/sea selection can be uncertain. Danube gauge level is relative to the local gauge zero and is not water depth. Do not use this application as the sole source for navigation or safety-critical decisions.
 
 ## Build
 Open the project root in Android Studio and sync Gradle. Then run the app configuration on an Android device or emulator.
