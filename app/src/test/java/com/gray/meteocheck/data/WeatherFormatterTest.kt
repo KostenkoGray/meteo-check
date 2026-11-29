@@ -19,7 +19,12 @@ class WeatherFormatterTest {
     }
 
     @Test fun formatsCombinedWindLine() {
-        val value = WeatherReading("", 6.0, 8.0, 45.0)
+        val value = WeatherReading(
+            time = "",
+            windSpeedMs = 6.0,
+            windGustMs = 8.0,
+            windDirectionDeg = 45.0
+        )
         assertEquals("Пн. Сх. 6 м/с до 8 м/с", WeatherFormatter.windLabel(value))
     }
 
