@@ -10,8 +10,8 @@ data class RiverStation(
         val all = listOf(
             RiverStation("Рені", "reni", "Дунай", "127,1"),
             RiverStation("Ізмаїл", "izmail", "Кілійське гирло", "93,6"),
-            RiverStation("Кілія", "kiliia", "Кілійське гирло", "47"),
-            RiverStation("Вилкове", "vylkove", "Кілійське гирло", "18")
+            RiverStation("Кілія", "kiliya", "Кілійське гирло", "47"),
+            RiverStation("Вилкове", "vilkove", "Кілійське гирло", "18")
         )
     }
 }
