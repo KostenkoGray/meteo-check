@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +60,8 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.gray.meteocheck.data.ForecastPoint
+import com.gray.meteocheck.data.RiverStation
+import com.gray.meteocheck.data.RiverUiState
 import com.gray.meteocheck.data.SavedLocation
 import com.gray.meteocheck.data.WeatherFormatter
 import com.gray.meteocheck.data.WeatherReading
@@ -71,6 +74,9 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (selectedTab == 2) viewModel.refreshRiver()
+    }
     var showSaveDialog by remember { mutableStateOf(false) }
     var showSavedDialog by remember { mutableStateOf(false) }
     var saveName by remember { mutableStateOf("") }
@@ -89,11 +95,17 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("METEO CHECK", fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                         Text(
-                            "Капітошка",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            "METEO CHECK",
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "«Капітошка»",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -194,16 +206,34 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
 
             TabRow(selectedTabIndex = selectedTab) {
                 Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }) {
-                    Text("Поточні умови", modifier = Modifier.padding(12.dp))
+                    Text(
+                        "Поточні умови",
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        textAlign = TextAlign.Center
+                    )
                 }
                 Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }) {
-                    Text("Прогноз · 24 год", modifier = Modifier.padding(12.dp))
+                    Text(
+                        "Прогноз · 24 год",
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
+                Tab(selected = selectedTab == 2, onClick = {
+                    selectedTab = 2
+                    viewModel.refreshRiver()
+                }) {
+                    Text(
+                        "Річка",
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (selectedTab == 0) {
-                    CurrentConditions(
+                when (selectedTab) {
+                    0 -> CurrentConditions(
                         snapshot = state.weather,
                         cached = state.showingCachedData,
                         onCopy = {
@@ -216,8 +246,12 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
                             }
                         }
                     )
-                } else {
-                    ForecastConditions(state.weather)
+                    1 -> ForecastConditions(state.weather)
+                    else -> RiverConditionsScreen(
+                        state = state.river,
+                        onSelectStation = viewModel::selectRiverStation,
+                        onRefresh = viewModel::refreshRiver
+                    )
                 }
             }
         }
@@ -425,6 +459,183 @@ private fun CurrentConditions(
         )
         Spacer(Modifier.height(8.dp))
     }
+}
+
+@Composable
+private fun RiverConditionsScreen(
+    state: RiverUiState,
+    onSelectStation: (RiverStation) -> Unit,
+    onRefresh: () -> Unit
+) {
+    val uriHandler = LocalUriHandler.current
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("ГІДРОЛОГІЧНІ УМОВИ", fontWeight = FontWeight.Bold)
+            OutlinedButton(onClick = onRefresh, enabled = !state.isLoading) {
+                Text("Оновити")
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RiverStation.all.forEach { station ->
+                if (station.slug == state.selectedStation.slug) {
+                    Button(onClick = { onSelectStation(station) }) {
+                        Text(station.title)
+                    }
+                } else {
+                    OutlinedButton(onClick = { onSelectStation(station) }) {
+                        Text(station.title)
+                    }
+                }
+            }
+        }
+
+        Text(
+            "${state.selectedStation.riverSection} · км ${state.selectedStation.riverKilometre}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        if (state.isLoading) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        state.error?.let { message ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+                Text(
+                    message,
+                    modifier = Modifier.padding(10.dp),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
+        val conditions = state.conditions
+        if (conditions == null && !state.isLoading && state.error == null) {
+            Text(
+                "Отримай дані для вибраного гідропоста.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (conditions != null) {
+            MetricCard(
+                "Рівень води",
+                conditions.waterLevelCm?.let { WeatherFormatter.number(it, 0) + " см" } ?: "Немає даних",
+                large = true
+            )
+            conditions.levelObservedAt?.let { observedAt ->
+                Text(
+                    "Виміряно: " + riverTime(observedAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetricCard(
+                    "Зміна за 24 години",
+                    conditions.levelChange24hCm?.let { formatLevelChange(it) } ?: "Немає даних",
+                    modifier = Modifier.weight(1f)
+                )
+                MetricCard(
+                    "Зміна за 7 днів",
+                    conditions.levelChange7dCm?.let { formatLevelChange(it) } ?: "Немає даних",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (conditions.lowNavigationLevelCm != null || conditions.highNavigationLevelCm != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    conditions.lowNavigationLevelCm?.let { value ->
+                        MetricCard(
+                            "LDC · нижній рівень",
+                            WeatherFormatter.number(value, 0) + " см",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    conditions.highNavigationLevelCm?.let { value ->
+                        MetricCard(
+                            "HDC · верхній рівень",
+                            WeatherFormatter.number(value, 0) + " см",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            val freshnessLabel = when (conditions.readingStatus) {
+                "fresh" -> "Дані гідропоста актуальні"
+                "stale" -> "Дані гідропоста застарілі"
+                "missing" -> "Гідропост не передав останніх вимірювань"
+                else -> null
+            }
+            freshnessLabel?.let {
+                Text(
+                    it + (conditions.readingAgeHours?.let { age -> " · давність: ${age} год" } ?: ""),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Text(
+                "Зміна рівня розрахована за фактичними добовими вимірюваннями гідропоста. Рівень відраховується від нуля місцевого водоміра й не є глибиною під судном.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(
+                onClick = {
+                    uriHandler.openUri(
+                        conditions.attributionUrl ?: "https://danubealert.arcm.ro/en/"
+                    )
+                }
+            ) {
+                Text(
+                    "Джерело: DanubeAlert" +
+                        (conditions.sourceName?.let { " · $it" } ?: "")
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+private fun formatLevelChange(value: Double): String {
+    val rounded = kotlin.math.round(value).toInt()
+    val sign = when {
+        rounded > 0 -> "+"
+        rounded < 0 -> "−"
+        else -> ""
+    }
+    return "$sign$rounded см"
+}
+
+private fun riverTime(value: String): String {
+    val parsed = WeatherFormatter.parseDateTime(value) ?: return value
+    return parsed.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm dd.MM.yyyy"))
 }
 
 @Composable

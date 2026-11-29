@@ -4,12 +4,17 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.gray.meteocheck.data.Coordinate
+import com.gray.meteocheck.data.DanubeRiverRepository
+import com.gray.meteocheck.data.RiverStation
+import com.gray.meteocheck.data.RiverUiState
 import com.gray.meteocheck.data.LocalStore
 import com.gray.meteocheck.data.OpenMeteoRepository
 import com.gray.meteocheck.data.SavedLocation
 import com.gray.meteocheck.data.WeatherCache
 import com.gray.meteocheck.data.WeatherFormatter
 import com.gray.meteocheck.data.WeatherSnapshot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,12 +30,15 @@ data class WeatherUiState(
     val weather: WeatherSnapshot? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
-    val showingCachedData: Boolean = false
+    val showingCachedData: Boolean = false,
+    val river: RiverUiState = RiverUiState()
 )
 
 class WeatherViewModel(application: Application) : AndroidViewModel(application) {
     private val store = LocalStore(application)
     private val repository = OpenMeteoRepository()
+    private val riverRepository = DanubeRiverRepository()
+    private var riverRequestJob: Job? = null
     private val mutableState = MutableStateFlow(
         WeatherUiState(
             coordinateInput = store.loadLastCoordinate(),
@@ -153,6 +161,52 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         val updated = mutableState.value.savedLocations.filterNot { it.id == id }
         store.saveSavedLocations(updated)
         mutableState.update { it.copy(savedLocations = updated) }
+    }
+
+    fun selectRiverStation(station: RiverStation) {
+        if (mutableState.value.river.selectedStation.slug == station.slug) {
+            refreshRiver()
+            return
+        }
+        mutableState.update {
+            it.copy(river = it.river.copy(selectedStation = station, conditions = null, error = null))
+        }
+        refreshRiver()
+    }
+
+    fun refreshRiver() {
+        val station = mutableState.value.river.selectedStation
+        riverRequestJob?.cancel()
+        mutableState.update {
+            it.copy(river = it.river.copy(isLoading = true, error = null))
+        }
+        riverRequestJob = viewModelScope.launch {
+            try {
+                val conditions = riverRepository.fetch(station)
+                mutableState.update { state ->
+                    if (state.river.selectedStation.slug != station.slug) state
+                    else state.copy(
+                        river = state.river.copy(
+                            conditions = conditions,
+                            isLoading = false,
+                            error = null
+                        )
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                mutableState.update { state ->
+                    if (state.river.selectedStation.slug != station.slug) state
+                    else state.copy(
+                        river = state.river.copy(
+                            isLoading = false,
+                            error = error.message ?: "Не вдалося отримати гідрологічні дані"
+                        )
+                    )
+                }
+            }
+        }
     }
 
     fun buildTextReport(): String? {
