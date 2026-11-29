@@ -20,6 +20,8 @@ data class RiverConditions(
     val station: RiverStation,
     val waterLevelCm: Double?,
     val levelObservedAt: String?,
+    val levelChange24hCm: Double?,
+    val levelChange7dCm: Double?,
     val waterTemperatureC: Double?,
     val temperatureObservedAt: String?,
     val lowNavigationLevelCm: Double?,
