@@ -73,7 +73,7 @@ class DanubeRiverRepositoryTest {
     fun leavesUnavailableMeasurementsNull() {
         val result = DanubeRiverRepository().parse(
             station = RiverStation.all[2],
-            stationJson = """{"slug":"kiliia","water_temperature_c":null}""",
+            stationJson = """{"slug":"kiliya","water_temperature_c":null}""",
             observationsJson = """{"station":"kiliia","data":[]}""",
             fetchedAtMillis = 123L
         )
