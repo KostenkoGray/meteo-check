@@ -128,13 +128,24 @@ object WeatherFormatter {
             appendLine()
             appendLine("Температура повітря: " + (reading.temperatureC?.let { integer(it) + " °C" } ?: "—"))
             if (hasMarineData) {
-                appendLine("Стан води: " + (douglasScale(reading.waveHeightMeters)?.let { "$it бали" } ?: "—"))
+                appendLine("Стан води: " + (douglasScale(reading.waveHeightMeters)?.let { pointsLabel(it) } ?: "—"))
             }
             appendLine("Вітер: " + windReportLabel(reading))
             appendLine("Тиск: " + (pressureMmHg(reading.pressureHpa)?.let { integer(it) + " мм рт. ст." } ?: "—"))
             appendLine("Видимість: " + (visibilityCables(reading.visibilityMeters)?.let { "$it каб." } ?: "—"))
-            append("Хмарність: " + (cloudOctas(reading.cloudCoverPercent)?.let { "$it балів" } ?: "—"))
+            append("Хмарність: " + (cloudOctas(reading.cloudCoverPercent)?.let { pointsLabel(it) } ?: "—"))
         }
+    }
+
+    fun pointsLabel(value: Int): String {
+        val remainder100 = value % 100
+        val noun = when {
+            remainder100 in 11..14 -> "балів"
+            value % 10 == 1 -> "бал"
+            value % 10 in 2..4 -> "бали"
+            else -> "балів"
+        }
+        return "$value $noun"
     }
 
     fun number(value: Double?, decimals: Int = 1): String {
