@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -449,6 +450,7 @@ private fun RiverConditionsScreen(
     onSelectStation: (RiverStation) -> Unit,
     onRefresh: () -> Unit
 ) {
+    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(9.dp)
@@ -599,12 +601,18 @@ private fun RiverConditionsScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(
-                "Джерело: DanubeAlert" +
-                    (conditions.sourceName?.let { " · $it" } ?: ""),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
+            TextButton(
+                onClick = {
+                    uriHandler.openUri(
+                        conditions.attributionUrl ?: "https://danubealert.arcm.ro/en/"
+                    )
+                }
+            ) {
+                Text(
+                    "Джерело: DanubeAlert" +
+                        (conditions.sourceName?.let { " · $it" } ?: "")
+                )
+            }
         }
 
         Spacer(Modifier.height(8.dp))
