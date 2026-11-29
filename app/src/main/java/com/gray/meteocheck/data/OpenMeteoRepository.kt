@@ -53,11 +53,6 @@ class OpenMeteoRepository {
         val weatherIndex = nearestIndex(hourlyWeather.optJSONArray("time"), target)
         val marineIndex = nearestIndex(hourlyMarine.optJSONArray("time"), target)
 
-        val landDistance = distanceKm(
-            latitude, longitude,
-            weather.optDouble("latitude", latitude),
-            weather.optDouble("longitude", longitude)
-        )
         val seaLat = marine.optDouble("latitude", Double.NaN)
         val seaLon = marine.optDouble("longitude", Double.NaN)
         val seaDistance = if (seaLat.isFinite() && seaLon.isFinite()) {
@@ -68,8 +63,12 @@ class OpenMeteoRepository {
             hasValue(currentMarine, "ocean_current_velocity") ||
             hasArrayValue(hourlyMarine, "wave_height") ||
             hasArrayValue(hourlyMarine, "ocean_current_velocity")
-        // Comparing model grid-cell centres is approximate near shorelines.
-        val hasMarine = marineHasValues && seaDistance <= 20.0 && seaDistance + 0.25 < landDistance
+        // The Marine API was explicitly asked for a sea grid cell. Do not compare it
+        // with the separate land forecast cell: that comparison hides valid sea data
+        // whenever the land cell happens to be closer (common near coastlines).
+        // Keep a generous distance guard for inland locations with only a remote sea cell.
+        val hasMarine = marineHasValues &&
+            (!seaDistance.isFinite() || seaDistance <= 30.0)
 
         fun currentValue(key: String): Double? =
             currentWeather.value(key) ?: hourlyWeather.valueAt(key, weatherIndex)
@@ -154,7 +153,6 @@ class OpenMeteoRepository {
     private fun marineUrl(lat: Double, lon: Double): String =
         "https://marine-api.open-meteo.com/v1/marine?latitude=" + lat +
             "&longitude=" + lon +
-            "&current=wave_height,ocean_current_velocity" +
             "&hourly=wave_height,ocean_current_velocity" +
             "&forecast_hours=30&timezone=auto&wind_speed_unit=kn&cell_selection=sea"
 
