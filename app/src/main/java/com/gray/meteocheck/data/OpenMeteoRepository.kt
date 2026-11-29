@@ -153,6 +153,7 @@ class OpenMeteoRepository {
     private fun marineUrl(lat: Double, lon: Double): String =
         "https://marine-api.open-meteo.com/v1/marine?latitude=" + lat +
             "&longitude=" + lon +
+            "&current=wave_height,ocean_current_velocity" +
             "&hourly=wave_height,ocean_current_velocity" +
             "&forecast_hours=30&timezone=auto&wind_speed_unit=kn&cell_selection=sea"
 
