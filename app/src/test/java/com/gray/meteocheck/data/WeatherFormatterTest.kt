@@ -1,6 +1,7 @@
 package com.gray.meteocheck.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WeatherFormatterTest {
@@ -8,8 +9,10 @@ class WeatherFormatterTest {
         assertEquals(760.0, WeatherFormatter.pressureMmHg(1013.25)!!, 0.1)
     }
 
-    @Test fun convertsVisibilityToCables() {
-        assertEquals(1.0, WeatherFormatter.visibilityCables(185.2)!!, 0.001)
+    @Test fun convertsVisibilityToWholeCables() {
+        assertEquals(30, WeatherFormatter.visibilityCables(5556.0))
+        assertEquals(20, WeatherFormatter.visibilityCables(3704.0))
+        assertEquals(1, WeatherFormatter.visibilityCables(185.2))
     }
 
     @Test fun convertsCloudCoverToOctas() {
@@ -26,6 +29,46 @@ class WeatherFormatterTest {
             windDirectionDeg = 45.0
         )
         assertEquals("Пн. Сх. 6 м/с до 8 м/с", WeatherFormatter.windLabel(value))
+    }
+
+    @Test fun keepsMarineDataWhenLandGridCellIsCloser() {
+        val weatherJson = """
+            {
+              "latitude": 46.0,
+              "longitude": 31.0,
+              "timezone": "Europe/Kyiv",
+              "current": {"time": "2026-11-29T12:00", "temperature_2m": 12.0},
+              "hourly": {
+                "time": ["2026-11-29T12:00", "2026-11-29T13:00"],
+                "temperature_2m": [12.0, 13.0],
+                "visibility": [5556.0, 3704.0]
+              }
+            }
+        """.trimIndent()
+        val marineJson = """
+            {
+              "latitude": 46.0,
+              "longitude": 31.01,
+              "timezone": "Europe/Kyiv",
+              "hourly": {
+                "time": ["2026-11-29T12:00", "2026-11-29T13:00"],
+                "wave_height": [0.6, 0.7],
+                "ocean_current_velocity": [1.2, 1.3]
+              }
+            }
+        """.trimIndent()
+
+        val snapshot = OpenMeteoRepository().parse(
+            weatherJson = weatherJson,
+            marineJson = marineJson,
+            latitude = 46.0,
+            longitude = 31.0,
+            fetchedAtMillis = 1L
+        )
+
+        assertTrue(snapshot.hasMarineData)
+        assertEquals(0.6, snapshot.current.waveHeightMeters!!, 0.001)
+        assertEquals(1.2, snapshot.current.currentSpeedKnots!!, 0.001)
     }
 
     @Test fun mapsDouglasScale() {

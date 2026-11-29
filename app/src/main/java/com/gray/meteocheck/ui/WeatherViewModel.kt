@@ -171,7 +171,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             appendLine("Температура: " + (reading.temperatureC?.let { WeatherFormatter.integer(it) + " °C" } ?: "—"))
             appendLine("Вітер: " + WeatherFormatter.windLabel(reading))
             appendLine("Тиск: " + (WeatherFormatter.pressureMmHg(reading.pressureHpa)?.let { WeatherFormatter.integer(it) + " мм рт. ст." } ?: "—"))
-            appendLine("Видимість: " + (WeatherFormatter.visibilityCables(reading.visibilityMeters)?.let { WeatherFormatter.number(it, 1) + " каб." } ?: "—"))
+            appendLine("Видимість: " + (WeatherFormatter.visibilityCables(reading.visibilityMeters)?.let { "$it каб." } ?: "—"))
             appendLine("Хмарність: " + (WeatherFormatter.cloudOctas(reading.cloudCoverPercent)?.let { it.toString() + "/8" } ?: "—"))
             if (snapshot.hasMarineData) {
                 appendLine()
