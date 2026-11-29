@@ -98,6 +98,15 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
                     }
                 }
             )
+        },
+        bottomBar = {
+            Text(
+                "For НКа \"Нова Каховка\" by Gray",
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     ) { insets ->
         Column(
@@ -366,7 +375,7 @@ private fun CurrentConditions(
             MetricCard(
                 "Видимість",
                 WeatherFormatter.visibilityCables(snapshot.current.visibilityMeters)
-                    ?.let { WeatherFormatter.number(it, 1) + " каб." } ?: "—",
+                    ?.let { "$it каб." } ?: "—",
                 modifier = Modifier.weight(1f)
             )
         }
@@ -486,7 +495,7 @@ private fun ForecastConditions(snapshot: WeatherSnapshot?) {
             }
             ForecastRow("Видимість", snapshot.forecast) {
                 WeatherFormatter.visibilityCables(it.visibilityMeters)
-                    ?.let { value -> WeatherFormatter.number(value, 1) + " каб." } ?: "—"
+                    ?.let { value -> "$value каб." } ?: "—"
             }
             ForecastRow("Хмарність", snapshot.forecast) {
                 WeatherFormatter.cloudOctas(it.cloudCoverPercent)?.let { value -> value.toString() + "/8" } ?: "—"
