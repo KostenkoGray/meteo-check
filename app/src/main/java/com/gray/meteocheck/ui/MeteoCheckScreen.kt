@@ -399,7 +399,7 @@ private fun CurrentConditions(
                 MetricCard(
                     "Стан води",
                     WeatherFormatter.douglasScale(snapshot.current.waveHeightMeters)
-                        ?.let { it.toString() + " балів" } ?: "—",
+                        ?.let { WeatherFormatter.pointsLabel(it) } ?: "—",
                     modifier = Modifier.weight(1f)
                 )
             }
