@@ -9,8 +9,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.IOException
+import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 import java.util.concurrent.TimeUnit
 
 class DanubeRiverRepository {
@@ -43,10 +45,30 @@ class DanubeRiverRepository {
         val observationsRoot = JSONObject(observationsJson)
         val observations = observationsRoot.optJSONArray("data")
 
-        val latestLevel = (0 until (observations?.length() ?: 0))
+        val levelHistory = (0 until (observations?.length() ?: 0))
             .mapNotNull { index -> observations?.optJSONObject(index) }
-            .filter { it.has("level_cm") && !it.isNull("level_cm") }
-            .maxByOrNull { it.optString("observed_at") }
+            .mapNotNull { row ->
+                val level = row.optionalDouble("level_cm") ?: return@mapNotNull null
+                val timestamp = runCatching {
+                    Instant.parse(row.optString("observed_at"))
+                }.getOrNull() ?: return@mapNotNull null
+                LevelObservation(timestamp, level)
+            }
+            .sortedBy { it.observedAt }
+
+        val latestLevel = levelHistory.lastOrNull()
+
+        fun levelChange(period: Duration, tolerance: Duration): Double? {
+            val latest = latestLevel ?: return null
+            val target = latest.observedAt.minus(period)
+            val previous = levelHistory
+                .dropLast(1)
+                .minByOrNull { abs(Duration.between(it.observedAt, target).toMillis()) }
+                ?: return null
+            val difference = abs(Duration.between(previous.observedAt, target))
+            if (difference > tolerance) return null
+            return latest.levelCm - previous.levelCm
+        }
 
         val waterTemperature = stationData.optJSONObject("water_temperature_c")
         val freshness = stationData.optJSONObject("freshness")
@@ -57,8 +79,16 @@ class DanubeRiverRepository {
 
         return RiverConditions(
             station = station,
-            waterLevelCm = latestLevel?.optDouble("level_cm")?.takeIf { it.isFinite() },
-            levelObservedAt = latestLevel?.optString("observed_at")?.takeIf { it.isNotBlank() },
+            waterLevelCm = latestLevel?.levelCm,
+            levelObservedAt = latestLevel?.observedAt?.toString(),
+            levelChange24hCm = levelChange(
+                Duration.ofHours(24),
+                Duration.ofHours(18)
+            ),
+            levelChange7dCm = levelChange(
+                Duration.ofDays(7),
+                Duration.ofHours(36)
+            ),
             waterTemperatureC = waterTemperature
                 ?.optDouble("value")
                 ?.takeIf { it.isFinite() },
@@ -86,7 +116,7 @@ class DanubeRiverRepository {
             .newBuilder()
             .addQueryParameter("from", now.minus(14, ChronoUnit.DAYS).toString())
             .addQueryParameter("to", now.toString())
-            .addQueryParameter("interval", "raw")
+            .addQueryParameter("interval", "daily")
             .build()
             .toString()
     }
@@ -109,6 +139,11 @@ class DanubeRiverRepository {
             body
         }
     }
+
+    private data class LevelObservation(
+        val observedAt: Instant,
+        val levelCm: Double
+    )
 
     private fun JSONObject.optionalDouble(key: String): Double? {
         if (!has(key) || isNull(key)) return null
