@@ -70,6 +70,45 @@ class DanubeRiverRepositoryTest {
     }
 
     @Test
+    fun calculatesLevelChangeForOneDayAndSevenDays() {
+        val observations = (0..8).joinToString(",\n") { daysAgo ->
+            val day = 29 - daysAgo
+            val level = when (daysAgo) {
+                0 -> 57
+                1 -> 55
+                7 -> 52
+                else -> 54 - daysAgo
+            }
+            """{"observed_at":"2026-11-${day.toString().padStart(2, '0')}T08:00:00Z","level_cm":$level}"""
+        }
+        val result = DanubeRiverRepository().parse(
+            station = RiverStation.all.first(),
+            stationJson = """{"water_temperature_c":null}""",
+            observationsJson = """{"data":[$observations]}""",
+            fetchedAtMillis = 123L
+        )
+
+        assertEquals(2.0, result.levelChange24hCm!!, 0.001)
+        assertEquals(5.0, result.levelChange7dCm!!, 0.001)
+    }
+
+    @Test
+    fun doesNotInventLevelChangeWhenReferenceReadingIsMissing() {
+        val result = DanubeRiverRepository().parse(
+            station = RiverStation.all.first(),
+            stationJson = """{"water_temperature_c":null}""",
+            observationsJson = """{"data":[
+                {"observed_at":"2026-11-29T08:00:00Z","level_cm":57},
+                {"observed_at":"2026-11-25T08:00:00Z","level_cm":50}
+            ]}""",
+            fetchedAtMillis = 123L
+        )
+
+        assertNull(result.levelChange24hCm)
+        assertNull(result.levelChange7dCm)
+    }
+
+    @Test
     fun leavesUnavailableMeasurementsNull() {
         val result = DanubeRiverRepository().parse(
             station = RiverStation.all[2],
