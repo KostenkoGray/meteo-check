@@ -91,7 +91,7 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
                     Column {
                         Text("METEO CHECK", fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                         Text(
-                            "Погода за координатами",
+                            "Капітошка",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -125,6 +125,18 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
                     label = { Text("Координати WGS84") },
                     placeholder = { Text("46.4825, 30.7233") }
                 )
+                Button(
+                    onClick = viewModel::refreshWeather,
+                    enabled = !state.isLoading
+                ) {
+                    Text(if (state.isLoading) "CHECKING…" else "CHECK METEO")
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 OutlinedButton(onClick = {
                     val fine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
                         PackageManager.PERMISSION_GRANTED
@@ -140,16 +152,7 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
                 }) {
                     Text("GPS")
                 }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Button(
-                    onClick = viewModel::refreshWeather,
-                    enabled = !state.isLoading,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(if (state.isLoading) "Оновлення…" else "Отримати погоду")
-                }
+                Spacer(Modifier.weight(1f))
                 OutlinedButton(onClick = { showSavedDialog = true }) {
                     Text("Точки " + state.savedLocations.size)
                 }
@@ -382,7 +385,7 @@ private fun CurrentConditions(
 
         MetricCard(
             "Хмарність",
-            WeatherFormatter.cloudOctas(snapshot.current.cloudCoverPercent)?.let { it.toString() + "/8 балів" } ?: "—"
+            WeatherFormatter.cloudOctas(snapshot.current.cloudCoverPercent)?.let { WeatherFormatter.pointsLabel(it) } ?: "—"
         )
 
         if (snapshot.hasMarineData) {
@@ -394,7 +397,7 @@ private fun CurrentConditions(
                     modifier = Modifier.weight(1f)
                 )
                 MetricCard(
-                    "Хвилювання",
+                    "Стан води",
                     WeatherFormatter.douglasScale(snapshot.current.waveHeightMeters)
                         ?.let { it.toString() + " балів" } ?: "—",
                     modifier = Modifier.weight(1f)
@@ -505,7 +508,7 @@ private fun ForecastConditions(snapshot: WeatherSnapshot?) {
                 ForecastRow("Хвилі", snapshot.forecast) {
                     it.waveHeightMeters?.let { value -> WeatherFormatter.integer(value * 100.0) + " см" } ?: "—"
                 }
-                ForecastRow("Хвилювання", snapshot.forecast) {
+                ForecastRow("Стан води", snapshot.forecast) {
                     WeatherFormatter.douglasScale(it.waveHeightMeters)?.let { value -> value.toString() + " б." } ?: "—"
                 }
                 ForecastRow("Течія", snapshot.forecast) {
