@@ -24,3 +24,7 @@ Open the project root in Android Studio and sync Gradle. Then run the app config
 - Minimum Android: API 26 (Android 8.0)
 - Compile SDK: 36
 - Java target: 17
+
+## CI artifact
+
+Every successful Android CI run also uploads a debug APK named `meteo-check-debug-apk` as a workflow artifact (retained for 14 days).
