@@ -75,7 +75,7 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
     val clipboard = LocalClipboardManager.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (selectedTab == 1) viewModel.refreshRiver()
+        if (selectedTab == 2) viewModel.refreshRiver()
     }
     var showSaveDialog by remember { mutableStateOf(false) }
     var showSavedDialog by remember { mutableStateOf(false) }
@@ -98,7 +98,7 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
                         Text("METEO CHECK", fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                         Text(
                             "«Капітошка»",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -203,14 +203,14 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
                 Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }) {
                     Text("Поточні умови", modifier = Modifier.padding(12.dp))
                 }
-                Tab(selected = selectedTab == 1, onClick = {
-                    selectedTab = 1
+                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }) {
+                    Text("Прогноз · 24 год", modifier = Modifier.padding(12.dp))
+                }
+                Tab(selected = selectedTab == 2, onClick = {
+                    selectedTab = 2
                     viewModel.refreshRiver()
                 }) {
                     Text("Річка", modifier = Modifier.padding(12.dp))
-                }
-                Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }) {
-                    Text("Прогноз · 24 год", modifier = Modifier.padding(12.dp))
                 }
             }
 
@@ -229,12 +229,12 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
                             }
                         }
                     )
-                    1 -> RiverConditionsScreen(
+                    1 -> ForecastConditions(state.weather)
+                    else -> RiverConditionsScreen(
                         state = state.river,
                         onSelectStation = viewModel::selectRiverStation,
                         onRefresh = viewModel::refreshRiver
                     )
-                    else -> ForecastConditions(state.weather)
                 }
             }
         }
@@ -552,13 +552,13 @@ private fun RiverConditionsScreen(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetricCard(
-                    "Швидкість течії",
-                    "Немає даних",
+                    "Зміна за 24 години",
+                    conditions.levelChange24hCm?.let { formatLevelChange(it) } ?: "Немає даних",
                     modifier = Modifier.weight(1f)
                 )
                 MetricCard(
-                    "Хвилювання",
-                    "Немає даних",
+                    "Зміна за 7 днів",
+                    conditions.levelChange7dCm?.let { formatLevelChange(it) } ?: "Немає даних",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -597,7 +597,7 @@ private fun RiverConditionsScreen(
             }
 
             Text(
-                "Рівень вимірюється відносно нуля місцевого гідропоста. Це не глибина під судном. Швидкість течії та хвилювання не публікуються для цієї ділянки в підключеному джерелі.",
+                "Зміна рівня розрахована за фактичними добовими вимірюваннями гідропоста. Рівень відраховується від нуля місцевого водоміра й не є глибиною під судном.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -617,6 +617,16 @@ private fun RiverConditionsScreen(
 
         Spacer(Modifier.height(8.dp))
     }
+}
+
+private fun formatLevelChange(value: Double): String {
+    val rounded = kotlin.math.round(value).toInt()
+    val sign = when {
+        rounded > 0 -> "+"
+        rounded < 0 -> "−"
+        else -> ""
+    }
+    return "$sign$rounded см"
 }
 
 private fun riverTime(value: String): String {
