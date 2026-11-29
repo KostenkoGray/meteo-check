@@ -65,8 +65,8 @@ class DanubeRiverRepository {
                 .dropLast(1)
                 .minByOrNull { abs(Duration.between(it.observedAt, target).toMillis()) }
                 ?: return null
-            val difference = abs(Duration.between(previous.observedAt, target))
-            if (difference > tolerance) return null
+            val differenceMillis = abs(Duration.between(previous.observedAt, target).toMillis())
+            if (differenceMillis > tolerance.toMillis()) return null
             return latest.levelCm - previous.levelCm
         }
 
