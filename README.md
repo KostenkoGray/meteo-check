@@ -24,3 +24,5 @@ Open the project root in Android Studio and sync Gradle. Then run the app config
 - Minimum Android: API 26 (Android 8.0)
 - Compile SDK: 36
 - Java target: 17
+
+- Compile SDK: 36 (Compose BOM 2026.06.01 / Compose 1.11.x).
