@@ -13,6 +13,7 @@ import com.gray.meteocheck.data.SavedLocation
 import com.gray.meteocheck.data.WeatherCache
 import com.gray.meteocheck.data.WeatherFormatter
 import com.gray.meteocheck.data.WeatherSnapshot
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -192,6 +193,8 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                         )
                     )
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 mutableState.update { state ->
                     if (state.river.selectedStation.slug != station.slug) state
