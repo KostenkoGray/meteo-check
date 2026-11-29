@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.gray.meteocheck"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.gray.meteocheck"
