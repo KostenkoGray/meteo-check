@@ -95,7 +95,12 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("METEO CHECK", fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Text(
+                            "METEO CHECK",
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         Text(
                             "«Капітошка»",
                             style = MaterialTheme.typography.headlineSmall,
@@ -201,16 +206,28 @@ fun MeteoCheckScreen(viewModel: WeatherViewModel) {
 
             TabRow(selectedTabIndex = selectedTab) {
                 Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }) {
-                    Text("Поточні умови", modifier = Modifier.padding(12.dp))
+                    Text(
+                        "Поточні умови",
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        textAlign = TextAlign.Center
+                    )
                 }
                 Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }) {
-                    Text("Прогноз · 24 год", modifier = Modifier.padding(12.dp))
+                    Text(
+                        "Прогноз · 24 год",
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        textAlign = TextAlign.Center
+                    )
                 }
                 Tab(selected = selectedTab == 2, onClick = {
                     selectedTab = 2
                     viewModel.refreshRiver()
                 }) {
-                    Text("Річка", modifier = Modifier.padding(12.dp))
+                    Text(
+                        "Річка",
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
 
@@ -530,19 +547,6 @@ private fun RiverConditionsScreen(
                 large = true
             )
             conditions.levelObservedAt?.let { observedAt ->
-                Text(
-                    "Виміряно: " + riverTime(observedAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            MetricCard(
-                "Температура води",
-                conditions.waterTemperatureC?.let { WeatherFormatter.number(it, 1) + " °C" } ?: "Немає даних",
-                large = true
-            )
-            conditions.temperatureObservedAt?.let { observedAt ->
                 Text(
                     "Виміряно: " + riverTime(observedAt),
                     style = MaterialTheme.typography.labelSmall,
