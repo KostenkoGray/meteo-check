@@ -68,8 +68,11 @@ object WeatherFormatter {
     fun pressureMmHg(pressureHpa: Double?): Double? =
         pressureHpa?.div(HPA_PER_MMHG)
 
-    fun visibilityCables(visibilityMeters: Double?): Double? =
-        visibilityMeters?.div(METERS_PER_CABLE)
+    fun visibilityCables(visibilityMeters: Double?): Int? =
+        visibilityMeters
+            ?.takeIf { it.isFinite() && it >= 0.0 }
+            ?.div(METERS_PER_CABLE)
+            ?.roundToInt()
 
     fun cloudOctas(cloudCoverPercent: Double?): Int? =
         cloudCoverPercent?.let {
