@@ -111,6 +111,43 @@ object WeatherFormatter {
         }
     }
 
+    fun windReportLabel(reading: WeatherReading): String {
+        val direction = directionName(reading.windDirectionDeg)
+        val speed = integer(reading.windSpeedMs)
+        val gust = integer(reading.windGustMs)
+        return "$direction $speed м/с з поривами до $gust м/с"
+    }
+
+    fun weatherReport(reading: WeatherReading, hasMarineData: Boolean): String {
+        val timestamp = parseDateTime(reading.time)
+            ?.format(DateTimeFormatter.ofPattern("HH:mm dd.MM.yyyy"))
+            ?: reading.time
+
+        return buildString {
+            appendLine("Стан погодних умов на $timestamp")
+            appendLine()
+            appendLine("Температура повітря: " + (reading.temperatureC?.let { integer(it) + " °C" } ?: "—"))
+            if (hasMarineData) {
+                appendLine("Стан води: " + (douglasScale(reading.waveHeightMeters)?.let { pointsLabel(it) } ?: "—"))
+            }
+            appendLine("Вітер: " + windReportLabel(reading))
+            appendLine("Тиск: " + (pressureMmHg(reading.pressureHpa)?.let { integer(it) + " мм рт. ст." } ?: "—"))
+            appendLine("Видимість: " + (visibilityCables(reading.visibilityMeters)?.let { "$it каб." } ?: "—"))
+            append("Хмарність: " + (cloudOctas(reading.cloudCoverPercent)?.let { pointsLabel(it) } ?: "—"))
+        }
+    }
+
+    fun pointsLabel(value: Int): String {
+        val remainder100 = value % 100
+        val noun = when {
+            remainder100 in 11..14 -> "балів"
+            value % 10 == 1 -> "бал"
+            value % 10 in 2..4 -> "бали"
+            else -> "балів"
+        }
+        return "$value $noun"
+    }
+
     fun number(value: Double?, decimals: Int = 1): String {
         if (value == null || !value.isFinite()) return "—"
         return String.format(Locale("uk", "UA"), "%.${decimals}f", value)

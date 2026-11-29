@@ -116,6 +116,31 @@ class WeatherFormatterTest {
         assertEquals(2.4, snapshot.current.currentSpeedKnots!!, 0.001)
     }
 
+    @Test fun formatsWeatherReportInRequestedLayout() {
+        val reading = WeatherReading(
+            time = "2026-11-29T16:00",
+            temperatureC = -1.0,
+            windSpeedMs = 6.0,
+            windGustMs = 11.0,
+            windDirectionDeg = 45.0,
+            pressureHpa = 1037.2,
+            visibilityMeters = 5556.0,
+            cloudCoverPercent = 100.0,
+            waveHeightMeters = 0.4
+        )
+
+        assertEquals(
+            "Стан погодних умов на 16:00 29.11.2026\n\n" +
+                "Температура повітря: -1 °C\n" +
+                "Стан води: 2 бали\n" +
+                "Вітер: Пн. Сх. 6 м/с з поривами до 11 м/с\n" +
+                "Тиск: 778 мм рт. ст.\n" +
+                "Видимість: 30 каб.\n" +
+                "Хмарність: 8 балів",
+            WeatherFormatter.weatherReport(reading, hasMarineData = true)
+        )
+    }
+
     @Test fun mapsDouglasScale() {
         assertEquals(0, WeatherFormatter.douglasScale(0.0))
         assertEquals(3, WeatherFormatter.douglasScale(1.0))

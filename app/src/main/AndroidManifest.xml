@@ -7,7 +7,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="Meteo Check"
+        android:label="Капітошка"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"

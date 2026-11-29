@@ -157,33 +157,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     fun buildTextReport(): String? {
         val snapshot = mutableState.value.weather ?: return null
-        val selectedName = mutableState.value.savedLocations.firstOrNull {
-            abs(it.latitude - snapshot.requestedLatitude) < 0.00001 &&
-                abs(it.longitude - snapshot.requestedLongitude) < 0.00001
-        }?.name ?: "Вказана точка"
-        val reading = snapshot.current
-        return buildString {
-            appendLine("ПОТОЧНА ПОГОДА")
-            appendLine("Точка: " + selectedName)
-            appendLine("Координати: " + coordinateText(snapshot.requestedLatitude, snapshot.requestedLongitude))
-            appendLine("Час прогнозу: " + WeatherFormatter.dateTime(reading.time))
-            appendLine()
-            appendLine("Температура: " + (reading.temperatureC?.let { WeatherFormatter.integer(it) + " °C" } ?: "—"))
-            appendLine("Вітер: " + WeatherFormatter.windLabel(reading))
-            appendLine("Тиск: " + (WeatherFormatter.pressureMmHg(reading.pressureHpa)?.let { WeatherFormatter.integer(it) + " мм рт. ст." } ?: "—"))
-            appendLine("Видимість: " + (WeatherFormatter.visibilityCables(reading.visibilityMeters)?.let { "$it каб." } ?: "—"))
-            appendLine("Хмарність: " + (WeatherFormatter.cloudOctas(reading.cloudCoverPercent)?.let { it.toString() + "/8" } ?: "—"))
-            if (snapshot.hasMarineData) {
-                appendLine()
-                appendLine("МОРСЬКІ УМОВИ")
-                appendLine("Хвилювання: " + (WeatherFormatter.douglasScale(reading.waveHeightMeters)?.let { it.toString() + " балів (Дуглас)" } ?: "—"))
-                appendLine("Висота хвиль: " + (reading.waveHeightMeters?.let { WeatherFormatter.integer(it * 100.0) + " см" } ?: "—"))
-                appendLine("Течія: " + (reading.currentSpeedKnots?.let { WeatherFormatter.number(it, 1) + " вузла" } ?: "—"))
-            }
-            appendLine()
-            appendLine("Джерело: Open-Meteo")
-            append("https://open-meteo.com/")
-        }
+        return WeatherFormatter.weatherReport(snapshot.current, snapshot.hasMarineData)
     }
 
     private fun restoreCache() {
