@@ -1,6 +1,6 @@
-# Meteo Check
+# Капітошка
 
-Android application for coordinate-based weather and marine conditions.
+Android application «Капітошка» (Meteo Check) for coordinate-based weather and marine conditions.
 
 ## First implementation (0.1.0)
 - Manual WGS84 coordinate entry and device GPS location.
